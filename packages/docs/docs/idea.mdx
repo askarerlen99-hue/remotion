@@ -1,111 +1,437 @@
----
-image: https://remotion.media/docs/generated/articles-docs-idea.png
-id: idea
-slug: /idea
-title: The core idea
-crumb: Getting started
----
+import React from "react";
+import {
+  AbsoluteFill,
+  Sequence,
+  interpolate,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 
-```twoslash include example
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+export const FPS = 30;
 
-export const MyComposition = () => {
+type ChartKind = "up" | "down" | "dip" | "rise";
+
+type Scene = {
+  sec: number;
+  emoji: string;
+  title: string;
+  lines: string[];
+  colors: [string, string];
+  chart?: ChartKind;
+};
+
+// Барлығы 402 секунд = 6 минут 42 секунд
+export const scenes: Scene[] = [
+  {
+    sec: 15,
+    emoji: "🏠",
+    title: "Кедейліктен байлыққа",
+    lines: ["Бір қазақ отбасының әңгімесі", "Бұл – ойдан шығарылған оқиға"],
+    colors: ["#0f2027", "#2c5364"],
+  },
+  {
+    sec: 20,
+    emoji: "👨‍👩‍👧‍👦",
+    title: "Асқар отбасы",
+    lines: [
+      "Асқар – әке, Айгүл – ана",
+      "Балалары: Дана мен Арман",
+      "Олар шағын қалада жалдамалы пәтерде тұрады",
+    ],
+    colors: ["#232526", "#414345"],
+  },
+  {
+    sec: 20,
+    emoji: "🪙",
+    title: "Қиын тұрмыс",
+    lines: [
+      "Ай соңына дейін ақша жетпейтін",
+      "Дүкеннен қарызға азық-түлік алатын",
+      "Коммуналдық төлемдер әрдайым қиын тиетін",
+    ],
+    colors: ["#3a3a3a", "#1c1c1c"],
+  },
+  {
+    sec: 20,
+    emoji: "🚕",
+    title: "Әкенің жұмысы",
+    lines: [
+      "Асқар күніне он екі сағат таксиде жүретін",
+      "Үйге түнде шаршап оралатын",
+      "Балаларымен сөйлесуге уақыты қалмайтын",
+    ],
+    colors: ["#42275a", "#734b6d"],
+  },
+  {
+    sec: 20,
+    emoji: "🌙",
+    title: "Түнгі ой",
+    lines: [
+      "Бір түнде Асқар балаларының ұйықтап жатқанын көрді",
+      "«Мен оларға неге жақсы өмір бере алмаймын?» деп ойлады",
+      "Сол түні ол өмірін өзгертуге бекінді",
+    ],
+    colors: ["#141e30", "#243b55"],
+  },
+  {
+    sec: 25,
+    emoji: "📱",
+    title: "Трейдингпен танысу",
+    lines: [
+      "Интернеттен трейдинг туралы көрді",
+      "Трейдинг – акция не валюта сияқты активтерді арзан алып, қымбат сату",
+      "Бірақ мұның оңай емес екенін түсінді",
+    ],
+    colors: ["#134e5e", "#71b280"],
+  },
+  {
+    sec: 25,
+    emoji: "📚",
+    title: "Үйрену жолы",
+    lines: [
+      "Күндіз жұмыс, түнде оқу",
+      "Кітап оқып, бейнесабақ көрді",
+      "Алдымен демо-шотта, яғни ойын ақшамен жаттықты",
+    ],
+    colors: ["#1d4350", "#a43931"],
+  },
+  {
+    sec: 25,
+    emoji: "📉",
+    title: "Алғашқы қате",
+    lines: [
+      "Нақты шотқа аз ақша салды",
+      "Асығып, қорқып, жиі сауда жасады",
+      "Салған ақшасының жартысынан көбін жоғалтты",
+    ],
+    colors: ["#3d0000", "#7b1e1e"],
+    chart: "down",
+  },
+  {
+    sec: 20,
+    emoji: "💬",
+    title: "Айгүлдің сөзі",
+    lines: [
+      "Үйде қатты ренжу болды, кейбір туыстары күлді",
+      "Айгүл: «Қателіктен сабақ ал, бірақ тәуекелге көп бара көрме»",
+      "Бұл сөз Асқарға күш берді",
+    ],
+    colors: ["#614385", "#516395"],
+  },
+  {
+    sec: 25,
+    emoji: "📝",
+    title: "Өз ережелері",
+    lines: [
+      "Бір мәмілеге ақшаның бір-екі пайызынан артық тәуекел етпеу",
+      "Әр мәмілеге алдын ала тоқтау деңгейін қою",
+      "Күнделік жүргізіп, қателерін жазып отыру",
+    ],
+    colors: ["#0f2027", "#203a43"],
+  },
+  {
+    sec: 20,
+    emoji: "🌱",
+    title: "Алғашқы пайда",
+    lines: [
+      "Бірнеше айдан кейін шотта аздап пайда шықты",
+      "Көлемі шағын болса да, жүйе жұмыс істейтінін көрді",
+      "Асқар қуанбай, жоспарынан тайған жоқ",
+    ],
+    colors: ["#0b3d2e", "#2e8b57"],
+    chart: "rise",
+  },
+  {
+    sec: 25,
+    emoji: "📈",
+    title: "Тұрақты өсім",
+    lines: [
+      "Екінші жылы нәтиже тұрақтана бастады",
+      "Ақшаның бір бөлігін қорға, бір бөлігін отбасына жұмсады",
+      "Табыс баяу, бірақ сенімді өсті",
+    ],
+    colors: ["#003d2e", "#00a86b"],
+    chart: "up",
+  },
+  {
+    sec: 20,
+    emoji: "🔓",
+    title: "Еркіндік",
+    lines: [
+      "Таксиден кетіп, үйде жұмыс істей бастады",
+      "Енді таңертең балаларымен бірге ас ішетін",
+      "Уақыт – ең үлкен байлық екенін түсінді",
+    ],
+    colors: ["#f2994a", "#f2c94c"],
+  },
+  {
+    sec: 20,
+    emoji: "🏡",
+    title: "Жаңа үй",
+    lines: [
+      "Отбасы өз үйін сатып алды",
+      "Қарыздардың бәрі жабылды",
+      "Айгүл қарыз туралы уайымсыз тыныш ұйықтады",
+    ],
+    colors: ["#2193b0", "#6dd5ed"],
+  },
+  {
+    sec: 15,
+    emoji: "🎓",
+    title: "Балалардың болашағы",
+    lines: [
+      "Дана мен Арман жақсы мектепте оқи бастады",
+      "Әке оларға ақшаның қадірін үйретті: «Ақша – мақсат емес, құрал»",
+    ],
+    colors: ["#373b44", "#4286f4"],
+  },
+  {
+    sec: 25,
+    emoji: "⚡",
+    title: "Жаңа сынақ",
+    lines: [
+      "Бір жылы нарық күрт құлады",
+      "Көпшілік үрейленіп, бәрін сатып жіберді",
+      "Асқар өз ережесіне сүйеніп, шығынын шектеді",
+    ],
+    colors: ["#200122", "#6f0000"],
+    chart: "dip",
+  },
+  {
+    sec: 25,
+    emoji: "💡",
+    title: "Басты сабақтар",
+    lines: [
+      "Асықпа, алдымен үйрен",
+      "Тәуекелді басқар, бәрін бірден салма",
+      "Тәртіп пен шыдамдылық – табыстың кілті",
+      "Отбасының қолдауы өте маңызды",
+    ],
+    colors: ["#1a2980", "#26d0ce"],
+  },
+  {
+    sec: 20,
+    emoji: "⚠️",
+    title: "Ескерту",
+    lines: [
+      "Трейдингте көп адам ақша жоғалтады",
+      "Бұл – кепілдік берілген табыс жолы емес",
+      "Тек жоғалтуға дайын ақшаңмен ғана тәуекел ет",
+      "Бұл видео – ақша салу бойынша кеңес емес",
+    ],
+    colors: ["#4b1248", "#f0c27b"],
+  },
+  {
+    sec: 17,
+    emoji: "❤️",
+    title: "Соңы",
+    lines: [
+      "Асқар отбасы өз жолын тапты",
+      "Сіздің де өз жолыңыз бар",
+      "Көргеніңізге рақмет!",
+    ],
+    colors: ["#0f2027", "#2c5364"],
+  },
+];
+
+export const TOTAL_FRAMES = scenes.reduce((a, s) => a + s.sec * FPS, 0);
+
+// ---------- График ----------
+const makeSeries = (kind: ChartKind, n = 60): number[] => {
+  let seed = 11;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    let base = 50;
+    if (kind === "up") base = 15 + 80 * Math.pow(t, 1.6);
+    if (kind === "rise") base = 25 + 45 * t;
+    if (kind === "down") base = 85 - 60 * Math.pow(t, 0.8);
+    if (kind === "dip")
+      base = t < 0.5 ? 75 - 45 * (t / 0.5) : 30 + 65 * Math.pow((t - 0.5) / 0.5, 1.2);
+    out.push(base + (rnd() - 0.5) * 8);
+  }
+  return out;
+};
+
+const Chart: React.FC<{ kind: ChartKind; progress: number; color: string }> = ({
+  kind,
+  progress,
+  color,
+}) => {
+  const W = 1000;
+  const H = 360;
+  const data = React.useMemo(() => makeSeries(kind), [kind]);
+  const visible = Math.max(2, Math.floor(progress * data.length));
+  const pts = data.slice(0, visible).map((v, i) => {
+    const x = (i / (data.length - 1)) * W;
+    const y = H - (Math.min(100, Math.max(0, v)) / 100) * H;
+    return `${x},${y}`;
+  });
+  return (
+    <svg width={W} height={H} style={{ overflow: "visible" }}>
+      {[0, 1, 2, 3].map((i) => (
+        <line
+          key={i}
+          x1={0}
+          x2={W}
+          y1={(i * H) / 3}
+          y2={(i * H) / 3}
+          stroke="rgba(255,255,255,0.15)"
+          strokeWidth={2}
+        />
+      ))}
+      <polyline
+        points={pts.join(" ")}
+        fill="none"
+        stroke={color}
+        strokeWidth={8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
+// ---------- Сахна ----------
+const SceneView: React.FC<{ scene: Scene; index: number }> = ({ scene, index }) => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const dur = scene.sec * fps;
+
+  const fadeIn = interpolate(frame, [0, 20], [0, 1], { extrapolateRight: "clamp" });
+  const fadeOut = interpolate(frame, [dur - 20, dur], [1, 0], {
+    extrapolateLeft: "clamp",
+  });
+  const opacity = Math.min(fadeIn, fadeOut);
+
+  const pop = spring({ frame, fps, config: { damping: 12 } });
+  const float = Math.sin(frame / 25) * 10;
+
+  const angle = 135 + Math.sin(frame / 120) * 25;
+  const step = (dur - 150) / scene.lines.length;
+  const chartProgress = interpolate(frame, [30, dur - 90], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const chartColor =
+    scene.chart === "down" ? "#ff6b6b" : scene.chart === "dip" ? "#ffd166" : "#7CFFB2";
 
   return (
     <AbsoluteFill
       style={{
-        justifyContent: "center",
+        background: `linear-gradient(${angle}deg, ${scene.colors[0]}, ${scene.colors[1]})`,
+        fontFamily: "'Segoe UI', Arial, sans-serif",
+        color: "white",
+        opacity,
         alignItems: "center",
-        fontSize: 100,
-        backgroundColor: "white",
+        justifyContent: "center",
       }}
     >
-      The current frame is {frame}.
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 1600 }}>
+        <div
+          style={{
+            fontSize: 170,
+            transform: `scale(${pop}) translateY(${float}px)`,
+            marginBottom: 10,
+          }}
+        >
+          {scene.emoji}
+        </div>
+        <div
+          style={{
+            fontSize: 88,
+            fontWeight: 800,
+            textAlign: "center",
+            marginBottom: 40,
+            textShadow: "0 4px 20px rgba(0,0,0,0.4)",
+            transform: `translateY(${interpolate(frame, [0, 25], [40, 0], {
+              extrapolateRight: "clamp",
+            })}px)`,
+          }}
+        >
+          {scene.title}
+        </div>
+
+        {scene.chart && (
+          <div style={{ marginBottom: 40 }}>
+            <Chart kind={scene.chart} progress={chartProgress} color={chartColor} />
+          </div>
+        )}
+
+        {scene.lines.map((line, i) => {
+          const start = 40 + i * step;
+          const o = interpolate(frame, [start, start + 20], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          const y = interpolate(frame, [start, start + 20], [30, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          return (
+            <div
+              key={i}
+              style={{
+                fontSize: 50,
+                lineHeight: 1.3,
+                textAlign: "center",
+                marginBottom: 22,
+                opacity: o,
+                transform: `translateY(${y}px)`,
+                textShadow: "0 2px 10px rgba(0,0,0,0.5)",
+              }}
+            >
+              {line}
+            </div>
+          );
+        })}
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          bottom: 30,
+          right: 50,
+          fontSize: 28,
+          opacity: 0.6,
+        }}
+      >
+        {index + 1} / {scenes.length}
+      </div>
     </AbsoluteFill>
   );
 };
-// - MyComposition
-```
 
-The idea of Remotion is to give you a frame number and a blank canvas, to which you can render anything you want using [React](https://react.dev). <br />
-This is an example React component that renders the current frame as text:
-
-```tsx twoslash title="MyComposition.tsx"
-// @include: example-MyComposition
-```
-
-Remotion includes [components](/docs/components) for adding text, images, video, audio and shapes.
-
-A video is a function of images over time. If you change content every frame, you'll end up with an animation.
-
-## Video properties
-
-A video has 4 properties:
-
-- `width` and `height` in pixels.
-- `durationInFrames`
-- `fps`, standing for "frames per second".
-
-You can obtain these values from the [`useVideoConfig()`](/docs/use-video-config) hook:
-
-```tsx twoslash
-import {Interactive, useVideoConfig} from 'remotion';
-
-export const MyComposition = () => {
-  const {fps, durationInFrames, width, height} = useVideoConfig();
-
+export const Story: React.FC = () => {
+  const frame = useCurrentFrame();
+  let from = 0;
   return (
-    <Interactive.Div
-      style={{
-        justifyContent: 'center',
-        alignItems: 'center',
-        fontSize: 60,
-        backgroundColor: 'white',
-        position: 'absolute',
-        height: '100%',
-        width: '100%',
-      }}
-    >
-      This {width}x{height}px video is {durationInFrames / fps} seconds long.
-    </Interactive.Div>
+    <AbsoluteFill style={{ backgroundColor: "black" }}>
+      {scenes.map((s, i) => {
+        const start = from;
+        const d = s.sec * FPS;
+        from += d;
+        return (
+          <Sequence key={i} from={start} durationInFrames={d}>
+            <SceneView scene={s} index={i} />
+          </Sequence>
+        );
+      })}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          bottom: 0,
+          height: 8,
+          width: `${(frame / TOTAL_FRAMES) * 100}%`,
+          background: "rgba(255,255,255,0.8)",
+        }}
+      />
+    </AbsoluteFill>
   );
 };
-```
-
-A video's first frame is `0` and its last frame is `durationInFrames - 1`.
-
-## Compositions
-
-A composition is the combination of a React component and video metadata.
-
-Register compositions using [`<Composition>`](/docs/composition) to make a component renderable into a video and make it visible in the Remotion Studio composition list.
-
-```tsx twoslash title="src/Root.tsx"
-import {Composition} from 'remotion';
-// @include: example-MyComposition
-// ---cut---
-
-export const RemotionRoot: React.FC = () => {
-  return (
-    <>
-      <Composition
-        id="MyComposition"
-        durationInFrames={150}
-        fps={30}
-        width={1920}
-        height={1080}
-        component={MyComposition}
-      />
-      <Composition
-        id="MyCompositionPortrait"
-        durationInFrames={150}
-        fps={30}
-        width={1080}
-        height={1920}
-        component={MyComposition}
-      />
-    </>
-  );
-};
-```
